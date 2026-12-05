@@ -2451,7 +2451,8 @@ async function settingsView() {
 
   // Close two-device edits: the copy that lost the merge is kept, never
   // silently discarded. Restore makes it the newest edit again.
-  const conflicts = await store.allConflicts();
+  let conflicts = [];
+  try { conflicts = await store.allConflicts(); } catch (e) { log('conflictsErr', { msg: String(e.message).slice(0, 120) }); }
   const conflictsCard = conflicts.length ? h('div', { class: 'card' },
     h('h2', {}, `Sync conflicts (${conflicts.length})`),
     h('p', { class: 'muted small' }, 'Two devices edited the same job within minutes of each other; the later edit won. The version that lost is kept here.'),
@@ -2626,7 +2627,7 @@ navBtn.addEventListener('click', () => {
 applySidebar();
 
 // Keep in sync with the CACHE version in sw.js on every release.
-const APP_VERSION = 'v127';
+const APP_VERSION = 'v128';
 log('boot', { v: APP_VERSION, mobile: /iPhone|Android/i.test(navigator.userAgent) });
 document.getElementById('ver').textContent = APP_VERSION;
 function setConnDot(state) {

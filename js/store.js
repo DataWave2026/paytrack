@@ -307,6 +307,8 @@ export async function mergeRecord(storeName, rec) {
 
 // ---- Conflict journal: the losing side of a close two-device edit ----
 export async function addConflict(c) {
+  const db = await openDB();
+  if (!db.objectStoreNames.contains('conflicts')) return null;
   const all = await getAll('conflicts');
   const rec = { id: uid(), at: now(), ...c };
   await tx('conflicts', 'readwrite', (s) => { s.put(rec); });
@@ -317,6 +319,8 @@ export async function addConflict(c) {
   return rec;
 }
 export async function allConflicts() {
+  const db = await openDB();
+  if (!db.objectStoreNames.contains('conflicts')) return [];   // upgrade not applied yet (another tab held the old version)
   return (await getAll('conflicts')).sort((a, b) => (b.at || '').localeCompare(a.at || ''));
 }
 export async function deleteConflict(id) {
