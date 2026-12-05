@@ -92,8 +92,6 @@ button, .job, .candidate, .daychip, .seg button, .stat.clicky, #tabs button { to
   #tabs button { font-size: .82rem; padding: 10px 8px; }
   #view { padding: 10px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
   .card { padding: 14px; }
-  /* Under the top bar on phones: the bottom sits behind the keyboard. */
-  #toast { bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
   /* Paired fields stack vertically on phones — full width, no squeeze */
   .row2 { flex-direction: column; gap: 0; }
   /* Earnings rows: type on its own line, numbers beneath */
@@ -214,6 +212,13 @@ a { color: var(--accent); }
   max-width: 90vw; text-align: center;
 }
 #toast.show { opacity: 1; }
+/* Phones: under the top bar, where the keyboard cannot cover it. This must
+   follow the base #toast rule (equal specificity, source order wins): declared
+   earlier, `bottom: 80px` survived next to `top` and the toast stretched from
+   the top of the screen to the bottom. */
+@media (max-width: 480px) {
+  #toast { top: calc(64px + env(safe-area-inset-top)); bottom: auto; width: max-content; max-width: 90vw; }
+}
 
 .candidate { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; cursor: pointer; overflow-wrap: break-word; }
 .candidate.best { border-color: var(--accent); }
