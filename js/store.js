@@ -109,6 +109,8 @@ export function blankJob() {
     gear_invoices: [],         // weekly gear billing: [{start, end, amount, status: unsent|sent|paid}]
     pay_type: '',              // '' day rate | 'flat' (one all-in total, no wages/gear split)
     flat_total: null,
+    gear_paid_at: '',          // day gear was marked paid without a check (dates the payment)
+    wages_paid_at: '',
     paid_via: '',              // wages recipient: '' unknown | 'me' | 'company'
     gear_paid_via: '',         // gear recipient, independent of wages
     job_status: 'confirmed',   // 'confirmed' | 'hold' (potential/upcoming)

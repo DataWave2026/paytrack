@@ -325,7 +325,7 @@ async function recordGearPaid(job) {
   const gi = gearInv(job);
   const amt = gi ? Math.max(0, gi.total - gi.paidAmt) : job.gear_total;
   if (!confirm(`Record ${amt ? fmt$(amt) + ' of ' : ''}gear as PAID for "${job.project}"?\n\nUse this when the money has arrived and you are not scanning the check.`)) return false;
-  const patch = { gear_status: 'paid' };
+  const patch = { gear_status: 'paid', gear_paid_at: today() };
   if (gi) patch.gear_invoices = job.gear_invoices.map(i => ({ ...i, status: 'paid' }));
   if (job.invoice_status === 'unsent') patch.invoice_status = 'sent';
   const line = `Gear marked paid by hand ${today()}${amt ? ` (${fmtRaw$(amt)})` : ''}`;
@@ -948,6 +948,10 @@ async function editJob(existing, prefill, draft) {
           if (invSum) job.gear_total = invSum;
         }
 
+        // A status flipped to Paid in the editor is a payment recorded today
+        // (it dates the money in the totals when no check carries it).
+        if (job.gear_status === 'paid' && base?.gear_status !== 'paid' && !job.gear_paid_at) job.gear_paid_at = today();
+        if (job.wages_status === 'paid' && base?.wages_status !== 'paid' && !job.wages_paid_at) job.wages_paid_at = today();
         if (job.pay_type === 'flat') {
           // No wages/gear split on a flat fee: those fields are cleared so no
           // screen estimates from them.
@@ -2622,7 +2626,7 @@ navBtn.addEventListener('click', () => {
 applySidebar();
 
 // Keep in sync with the CACHE version in sw.js on every release.
-const APP_VERSION = 'v123';
+const APP_VERSION = 'v124';
 log('boot', { v: APP_VERSION, mobile: /iPhone|Android/i.test(navigator.userAgent) });
 document.getElementById('ver').textContent = APP_VERSION;
 function setConnDot(state) {

@@ -206,7 +206,7 @@ export function paidEvents(jobs, stubsByJob) {
     }
     if (!wagesFromChecks && j.wages_status === 'paid') {
       const w = jobWages(j, stubsByJob);
-      if (w) ev.push({ m: jm, kind: 'wages', amt: w.amount, via: j.paid_via });
+      if (w) ev.push({ m: (j.wages_paid_at || j.start_date || '').slice(0, 7) || jm, kind: 'wages', amt: w.amount, via: j.paid_via });
     }
     const gearVia = j.gear_paid_via || j.paid_via;
     const gi = gearInv(j);
@@ -221,12 +221,13 @@ export function paidEvents(jobs, stubsByJob) {
         ev.push({ m: (inv.end || inv.start || j.start_date || '').slice(0, 7), kind: 'gear', amt, via: gearVia });
         extra = round2(extra - amt);
       }
-    } else if (!isFlat(j) && j.gear_status === 'paid' && j.gear_total && !gearFromChecks && !wagesFromChecks) {
-      // Gear marked paid by hand with no check at all behind it (cash, a check
-      // never scanned). When a wage check IS on file and no gear line parsed,
-      // the kit fee rode inside that check's gross — adding the stated total
-      // on top counted it twice.
-      ev.push({ m: jm, kind: 'gear', amt: round2(j.gear_total), via: gearVia });
+    } else if (!isFlat(j) && j.gear_status === 'paid' && j.gear_total && j.gear_total - gearFromChecks > 1) {
+      // Gear marked paid without a gear line on any check (a separate check
+      // never scanned, cash, the row's Paid tap): the user said the money
+      // arrived, so it counts — dated when it was recorded, when known. (If
+      // the kit fee actually rode inside a wage check's gross, fix that
+      // check's earnings lines; the money must never silently vanish.)
+      ev.push({ m: (j.gear_paid_at || j.start_date || '').slice(0, 7) || jm, kind: 'gear', amt: round2(j.gear_total - gearFromChecks), via: gearVia });
     }
   }
   return ev;

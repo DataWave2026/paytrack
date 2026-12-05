@@ -29,15 +29,17 @@ test('undated weekly invoice is due at wrap; null-amount weeks are never auto-pa
   assert.equal(k.gear_invoices[0].status, 'unsent');
 });
 
-test('gear marked paid by hand is not added on top of a wage check that carried it', () => {
-  const j = { id: 'd', start_date: '2020-02-03', end_date: '2020-02-03', wages_status: 'paid', gear_status: 'paid', gear_total: 250, paid_via: 'me' };
+test('gear marked paid by hand counts, dated when it was recorded; gear on a check is not counted twice', () => {
+  const j = { id: 'd', start_date: '2020-02-03', end_date: '2020-02-03', wages_status: 'paid', gear_status: 'paid', gear_total: 250, gear_paid_at: '2020-03-15', paid_via: 'me' };
   const stubs = { d: [{ gross: 3750, earnings: [{ type: 'REG', amount: 3750 }], check_date: '2020-02-20' }] };
-  const total = paidEvents([j], stubs).reduce((a, e) => a + e.amt, 0);
-  assert.equal(total, 3750);
-  // ...but with NO check at all, the hand-marked gear still counts (cash).
-  const cash = paidEvents([j], { d: [] });
-  assert.deepEqual(cash.map(e => [e.kind, e.amt]), [['wages', 0], ['gear', 250]].filter(x => x[1]).length ? cash.map(e => [e.kind, e.amt]) : []);
-  assert.ok(cash.some(e => e.kind === 'gear' && e.amt === 250));
+  const ev = paidEvents([j], stubs);
+  assert.deepEqual(ev.map(e => [e.kind, e.amt, e.m]), [['wages', 3750, '2020-02'], ['gear', 250, '2020-03']]);
+  // A gear line on a check covers the total: nothing extra is added.
+  const withLine = { d: [{ gross: 4000, earnings: [{ type: 'REG', amount: 3750 }, { type: 'Equipment rental', amount: 250 }], check_date: '2020-02-20' }] };
+  assert.deepEqual(paidEvents([j], withLine).map(e => [e.kind, e.amt]), [['wages', 3750], ['gear', 250]]);
+  // No date recorded: falls back to the job's start month.
+  const undated = paidEvents([{ ...j, gear_paid_at: '' }], { d: [] });
+  assert.ok(undated.some(e => e.kind === 'gear' && e.amt === 250 && e.m === '2020-02'));
 });
 
 test('flat-fee job: every check counts toward the fee, no gear side', () => {
