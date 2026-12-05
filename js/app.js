@@ -2626,7 +2626,7 @@ navBtn.addEventListener('click', () => {
 applySidebar();
 
 // Keep in sync with the CACHE version in sw.js on every release.
-const APP_VERSION = 'v124';
+const APP_VERSION = 'v125';
 log('boot', { v: APP_VERSION, mobile: /iPhone|Android/i.test(navigator.userAgent) });
 document.getElementById('ver').textContent = APP_VERSION;
 function setConnDot(state) {
@@ -2821,6 +2821,17 @@ async function healStatuses() {
   for (const st of await store.allStubs()) if (st.matched_job_id) (stubsByJob[st.matched_job_id] ||= []).push(st);
   let healed = 0;
   for (const j of await store.allJobs()) {
+    // Payments recorded with the row's Paid tap before the app stored a date
+    // left one in the note: adopt it so the money sits in the right month.
+    if (j.gear_status === 'paid' && !j.gear_paid_at) {
+      const m = (j.notes || '').match(/Gear marked paid by hand (\d{4}-\d{2}-\d{2})/);
+      if (m) {
+        j.gear_paid_at = m[1];
+        await store.putJob(j, { silent: true, keepStamp: true });
+        sync.scheduleMirror();
+        log('paidAtBackfilled', { project: j.project, at: m[1] });
+      }
+    }
     if (j.job_status === 'hold') continue;
     const cov = wageCoverage(j, stubsByJob[j.id]);
     if (!cov.tracked) continue;
